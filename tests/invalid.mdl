@@ -1,0 +1,40 @@
+/*
+ * invalid.mdl — An MDL file with intentional semantic errors.
+ *
+ * Expected errors:
+ *   1. CACHE: missing required property 'type'
+ *   2. CACHE: size = 0 (must be > 0)
+ *   3. BAD_TYPE: invalid type string "rx" (not in r/w/rw/rwx)
+ *   4. DUPLICATE block name RAM defined twice
+ *   5. RAM and OVERLAP share overlapping address ranges
+ */
+
+memory CACHE {
+    base  = 0x10000000;
+    size  = 0;               // ERROR: size must be > 0
+    // missing type           // ERROR: required property absent
+}
+
+memory BAD_TYPE {
+    base  = 0x30000000;
+    size  = 4096;
+    type  = "rx";            // ERROR: not a valid type string
+}
+
+memory RAM {
+    base  = 0x20000000;
+    size  = 4096;
+    type  = "rw";
+}
+
+memory RAM {                 // ERROR: duplicate block name
+    base  = 0x20010000;
+    size  = 4096;
+    type  = "rw";
+}
+
+memory OVERLAP {             // ERROR: overlaps with RAM above (0x20000000..0x20000FFF)
+    base  = 0x20000800;
+    size  = 4096;
+    type  = "rw";
+}

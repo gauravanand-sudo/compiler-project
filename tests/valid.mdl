@@ -1,0 +1,39 @@
+/*
+ * valid.mdl — A well-formed MDL file (should pass all checks)
+ *
+ * This describes a typical embedded-system memory map:
+ *   RAM    — main SRAM, read-write
+ *   ROM    — boot flash, read-only
+ *   PERIPH — memory-mapped I/O, read-write
+ *   STACK  — stack region inside RAM (aliased)
+ */
+
+// Main SRAM
+memory RAM {
+    base  = 0x20000000;
+    size  = 131072;          // 128 KB
+    type  = "rw";
+}
+
+// Boot flash (read-only)
+memory ROM {
+    base  = 0x08000000;
+    size  = 524288;          // 512 KB
+    type  = "r";
+    alias = "FLASH";
+}
+
+// Memory-mapped peripheral registers
+memory PERIPH {
+    base  = 0x40000000;
+    size  = 4096;
+    type  = "rw";
+}
+
+/* DMA-accessible buffer region */
+memory DMA_BUF {
+    base  = 0x20020000;
+    size  = 8192;
+    type  = "rw";
+    alias = "DMA_REGION";
+}
