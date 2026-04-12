@@ -40,6 +40,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "ast.h"
+#include "trace.h"
 
 /* The finished AST root is stored here for main() to consume */
 ASTProgram *parse_result = NULL;
@@ -94,6 +95,9 @@ program
         {
             MemoryBlock *in_order = ast_reverse_blocks($1);
             parse_result = ast_make_program(in_order);
+            trace_add_parse_event("program -> block_list",
+                                  "Completed top-level program node",
+                                  yylineno);
         }
     ;
 
@@ -107,8 +111,18 @@ program
  * ast_reverse_blocks() in the program rule fixes that.
  */
 block_list
-    : block_list block   { $$ = ast_prepend_block($1, $2); }
-    | block              { $$ = $1; }
+    : block_list block   {
+            $$ = ast_prepend_block($1, $2);
+            trace_add_parse_event("block_list -> block_list block",
+                                  "Appended memory block to the program list",
+                                  yylineno);
+        }
+    | block              {
+            $$ = $1;
+            trace_add_parse_event("block_list -> block",
+                                  "Started the program block list",
+                                  yylineno);
+        }
     ;
 
 /*
@@ -120,6 +134,9 @@ block
         {
             Property *in_order = ast_reverse_props($4);
             $$ = ast_make_block($2, in_order, yylineno);
+            trace_add_parse_event("block -> MEMORY IDENT '{' prop_list '}'",
+                                  "Built a memory block node in the AST",
+                                  yylineno);
         }
     ;
 
@@ -128,8 +145,18 @@ block
  * Also built in reverse; ast_reverse_props() in block rule fixes it.
  */
 prop_list
-    : prop_list prop  { $$ = ast_prepend_prop($1, $2); }
-    | prop            { $$ = $1; }
+    : prop_list prop  {
+            $$ = ast_prepend_prop($1, $2);
+            trace_add_parse_event("prop_list -> prop_list prop",
+                                  "Attached another property to the block",
+                                  yylineno);
+        }
+    | prop            {
+            $$ = $1;
+            trace_add_parse_event("prop_list -> prop",
+                                  "Started a property list for the block",
+                                  yylineno);
+        }
     ;
 
 /*
@@ -137,10 +164,30 @@ prop_list
  * We record yylineno so semantic errors can cite the exact source line.
  */
 prop
-    : BASE  '=' NUMBER ';'  { $$ = ast_make_int_prop(PROP_BASE,  $3, yylineno); }
-    | SIZE  '=' NUMBER ';'  { $$ = ast_make_int_prop(PROP_SIZE,  $3, yylineno); }
-    | TYPE  '=' STRING ';'  { $$ = ast_make_str_prop(PROP_TYPE,  $3, yylineno); }
-    | ALIAS '=' STRING ';'  { $$ = ast_make_str_prop(PROP_ALIAS, $3, yylineno); }
+    : BASE  '=' NUMBER ';'  {
+            $$ = ast_make_int_prop(PROP_BASE,  $3, yylineno);
+            trace_add_parse_event("prop -> BASE '=' NUMBER ';'",
+                                  "Reduced a base assignment",
+                                  yylineno);
+        }
+    | SIZE  '=' NUMBER ';'  {
+            $$ = ast_make_int_prop(PROP_SIZE,  $3, yylineno);
+            trace_add_parse_event("prop -> SIZE '=' NUMBER ';'",
+                                  "Reduced a size assignment",
+                                  yylineno);
+        }
+    | TYPE  '=' STRING ';'  {
+            $$ = ast_make_str_prop(PROP_TYPE,  $3, yylineno);
+            trace_add_parse_event("prop -> TYPE '=' STRING ';'",
+                                  "Reduced a type assignment",
+                                  yylineno);
+        }
+    | ALIAS '=' STRING ';'  {
+            $$ = ast_make_str_prop(PROP_ALIAS, $3, yylineno);
+            trace_add_parse_event("prop -> ALIAS '=' STRING ';'",
+                                  "Reduced an alias assignment",
+                                  yylineno);
+        }
     ;
 
 %%
@@ -154,5 +201,7 @@ prop
  */
 void yyerror(const char *msg)
 {
-    fprintf(stderr, "syntax error at line %d: %s\n", yylineno, msg);
+    trace_record_syntax_error(yylineno, msg);
+    if (!trace_json_mode_enabled())
+        fprintf(stderr, "syntax error at line %d: %s\n", yylineno, msg);
 }

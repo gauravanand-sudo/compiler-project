@@ -22,6 +22,7 @@
 #include <stdarg.h>
 #include "ast.h"
 #include "semantic.h"
+#include "trace.h"
 
 /* ── Error / warning helpers ─────────────────────────────────────────── */
 
@@ -35,34 +36,40 @@ typedef struct {
 static void sem_error(CheckState *st, int line, const char *block,
                       const char *fmt, ...)
 {
-    fprintf(stderr, "semantic error");
-    if (block) fprintf(stderr, " in block '%s'", block);
-    if (line)  fprintf(stderr, " (line %d)", line);
-    fprintf(stderr, ": ");
-
+    char message[512];
     va_list ap;
+
     va_start(ap, fmt);
-    vfprintf(stderr, fmt, ap);
+    vsnprintf(message, sizeof message, fmt, ap);
     va_end(ap);
 
-    fprintf(stderr, "\n");
+    trace_add_diagnostic("semantic", "error", line, block, message);
+    if (!trace_json_mode_enabled()) {
+        fprintf(stderr, "semantic error");
+        if (block) fprintf(stderr, " in block '%s'", block);
+        if (line)  fprintf(stderr, " (line %d)", line);
+        fprintf(stderr, ": %s\n", message);
+    }
     st->errors++;
 }
 
 static void sem_warn(CheckState *st, int line, const char *block,
                      const char *fmt, ...)
 {
-    fprintf(stderr, "semantic warning");
-    if (block) fprintf(stderr, " in block '%s'", block);
-    if (line)  fprintf(stderr, " (line %d)", line);
-    fprintf(stderr, ": ");
-
+    char message[512];
     va_list ap;
+
     va_start(ap, fmt);
-    vfprintf(stderr, fmt, ap);
+    vsnprintf(message, sizeof message, fmt, ap);
     va_end(ap);
 
-    fprintf(stderr, "\n");
+    trace_add_diagnostic("semantic", "warning", line, block, message);
+    if (!trace_json_mode_enabled()) {
+        fprintf(stderr, "semantic warning");
+        if (block) fprintf(stderr, " in block '%s'", block);
+        if (line)  fprintf(stderr, " (line %d)", line);
+        fprintf(stderr, ": %s\n", message);
+    }
     st->warnings++;
 }
 
@@ -85,10 +92,18 @@ static int symtab_insert(SymbolTable *tbl, const char *name, int line,
 {
     for (int i = 0; i < tbl->count; i++) {
         if (strcmp(tbl->entries[i].name, name) == 0) {
-            fprintf(stderr,
-                "semantic error: duplicate memory block '%s' at line %d"
-                " (first defined at line %d)\n",
-                name, line, tbl->entries[i].line);
+            char message[256];
+
+            snprintf(message, sizeof message,
+                     "duplicate memory block '%s' (first defined at line %d)",
+                     name, tbl->entries[i].line);
+            trace_add_diagnostic("semantic", "error", line, name, message);
+            if (!trace_json_mode_enabled()) {
+                fprintf(stderr,
+                    "semantic error: duplicate memory block '%s' at line %d"
+                    " (first defined at line %d)\n",
+                    name, line, tbl->entries[i].line);
+            }
             st->errors++;
             return 0;  /* not inserted */
         }
@@ -254,14 +269,17 @@ int semantic_check(ASTProgram *prog)
 
     check_overlaps(prog, &st);
 
-    if (st.warnings > 0)
+    if (st.warnings > 0 && !trace_json_mode_enabled())
         fprintf(stderr, "%d warning(s)\n", st.warnings);
     if (st.errors > 0) {
-        fprintf(stderr, "%d semantic error(s) — validation failed\n", st.errors);
+        if (!trace_json_mode_enabled())
+            fprintf(stderr, "%d semantic error(s) — validation failed\n", st.errors);
         return 1;
     }
 
-    printf("semantic check passed (%d block(s) validated)\n",
-           sym.count);
+    if (!trace_json_mode_enabled()) {
+        printf("semantic check passed (%d block(s) validated)\n",
+               sym.count);
+    }
     return 0;
 }

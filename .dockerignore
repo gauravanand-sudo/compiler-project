@@ -1,0 +1,7 @@
+.git
+.github
+build
+node_modules
+*.pyc
+__pycache__
+.DS_Store

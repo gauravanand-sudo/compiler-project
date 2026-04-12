@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MDL Compiler Pipeline Demo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Portfolio Compiler Demo</p>
+          <h1>Watch a tiny compiler explain itself.</h1>
+          <p class="lede">
+            Paste Memory Description Language code, run the real compiler, and
+            inspect each stage from token stream to semantic validation.
+          </p>
+        </div>
+        <div class="hero-stats">
+          <div class="metric">
+            <span class="metric-value" id="token-count">0</span>
+            <span class="metric-label">Tokens</span>
+          </div>
+          <div class="metric">
+            <span class="metric-value" id="block-count">0</span>
+            <span class="metric-label">AST Blocks</span>
+          </div>
+          <div class="metric">
+            <span class="metric-value" id="issue-count">0</span>
+            <span class="metric-label">Diagnostics</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <div class="panel editor-panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">Input</p>
+              <h2>MDL Source Editor</h2>
+            </div>
+            <div class="actions">
+              <button id="load-valid" class="ghost">Load valid sample</button>
+              <button id="load-invalid" class="ghost">Load invalid sample</button>
+              <button id="run-analysis" class="primary">Analyze pipeline</button>
+            </div>
+          </div>
+          <textarea id="source-input" spellcheck="false"></textarea>
+        </div>
+
+        <div class="panel status-panel">
+          <div class="panel-head compact">
+            <div>
+              <p class="panel-kicker">Overview</p>
+              <h2>Compiler Verdict</h2>
+            </div>
+            <span id="final-badge" class="badge neutral">Waiting</span>
+          </div>
+          <div id="status-grid" class="status-grid"></div>
+          <p id="summary-text" class="summary-text">
+            Run the analyzer to populate the pipeline.
+          </p>
+        </div>
+      </section>
+
+      <section class="timeline">
+        <article class="panel stage-panel">
+          <div class="panel-head compact">
+            <div>
+              <p class="panel-kicker">Stage 1</p>
+              <h2>Tokenization</h2>
+            </div>
+          </div>
+          <div id="token-stream" class="token-stream empty">No tokens yet.</div>
+        </article>
+
+        <article class="panel stage-panel">
+          <div class="panel-head compact">
+            <div>
+              <p class="panel-kicker">Stage 2</p>
+              <h2>Grammar Reductions</h2>
+            </div>
+          </div>
+          <div id="parse-events" class="event-list empty">No parse events yet.</div>
+        </article>
+
+        <article class="panel stage-panel">
+          <div class="panel-head compact">
+            <div>
+              <p class="panel-kicker">Stage 3</p>
+              <h2>Abstract Syntax Tree</h2>
+            </div>
+          </div>
+          <div id="ast-view" class="tree empty">No AST yet.</div>
+        </article>
+
+        <article class="panel stage-panel">
+          <div class="panel-head compact">
+            <div>
+              <p class="panel-kicker">Stage 4</p>
+              <h2>Semantic Diagnostics</h2>
+            </div>
+          </div>
+          <div id="diagnostic-list" class="diagnostic-list empty">
+            No diagnostics yet.
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+  </html>

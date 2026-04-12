@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: mdl-compiler-demo
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    envVars:
+      - key: ALLOW_ORIGIN
+        value: https://gauravanand.tech

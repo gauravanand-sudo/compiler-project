@@ -13,10 +13,12 @@
  */
 
 %{
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "ast.h"
 #include "parser.tab.h"
+#include "trace.h"
 
 /* Forward-declared so yyerror in parser.y can use it */
 extern int yylineno;
@@ -31,20 +33,22 @@ extern int yylineno;
 %%
 
  /* ── Keywords ──────────────────────────────────────────────────────── */
-"memory"        { return MEMORY; }
-"base"          { return BASE;   }
-"size"          { return SIZE;   }
-"type"          { return TYPE;   }
-"alias"         { return ALIAS;  }
+"memory"        { trace_add_token("MEMORY", yytext, yylineno); return MEMORY; }
+"base"          { trace_add_token("BASE", yytext, yylineno); return BASE;   }
+"size"          { trace_add_token("SIZE", yytext, yylineno); return SIZE;   }
+"type"          { trace_add_token("TYPE", yytext, yylineno); return TYPE;   }
+"alias"         { trace_add_token("ALIAS", yytext, yylineno); return ALIAS;  }
 
  /* ── Integer literals ───────────────────────────────────────────────── */
  /* Hex must come before decimal so 0x… isn't tokenised as '0' + 'x…'   */
 0[xX][0-9a-fA-F]+  {
     yylval.ival = strtoll(yytext, NULL, 16);
+    trace_add_token("NUMBER", yytext, yylineno);
     return NUMBER;
 }
 [0-9]+  {
     yylval.ival = strtoll(yytext, NULL, 10);
+    trace_add_token("NUMBER", yytext, yylineno);
     return NUMBER;
 }
 
@@ -52,17 +56,24 @@ extern int yylineno;
 \"[^\"\\n]*\"  {
     /* Strip surrounding quotes before storing */
     yylval.sval = strndup(yytext + 1, yyleng - 2);
+    trace_add_token("STRING", yytext, yylineno);
     return STRING;
 }
 
  /* ── Identifiers ────────────────────────────────────────────────────── */
 [a-zA-Z_][a-zA-Z0-9_]*  {
     yylval.sval = strdup(yytext);
+    trace_add_token("IDENT", yytext, yylineno);
     return IDENT;
 }
 
  /* ── Single-character punctuation ──────────────────────────────────── */
-[{}=;]          { return yytext[0]; }
+[{}=;]          {
+    char punct_name[16];
+    snprintf(punct_name, sizeof punct_name, "'%c'", yytext[0]);
+    trace_add_token(punct_name, yytext, yylineno);
+    return yytext[0];
+}
 
  /* ── Whitespace (ignored) ────────────────────────────────────────────── */
 [ \t\r\n]+      { /* skip — yylineno counts the newlines for us */ }
@@ -76,14 +87,20 @@ extern int yylineno;
 <BLOCK_COMMENT>\n     { /* yylineno counts it */ }
 <BLOCK_COMMENT>.      { /* discard body */ }
 <BLOCK_COMMENT><<EOF>> {
-    fprintf(stderr, "error: unterminated block comment\n");
+    trace_add_diagnostic("tokenization", "error", yylineno, NULL,
+                         "Unterminated block comment");
+    if (!trace_json_mode_enabled())
+        fprintf(stderr, "error: unterminated block comment\n");
     return 0;
 }
 
  /* ── Anything else is an error ──────────────────────────────────────── */
 .  {
-    fprintf(stderr, "lexical error at line %d: unexpected character '%s'\n",
-            yylineno, yytext);
+    trace_record_lexical_error(yylineno, yytext);
+    if (!trace_json_mode_enabled()) {
+        fprintf(stderr, "lexical error at line %d: unexpected character '%s'\n",
+                yylineno, yytext);
+    }
 }
 
 %%

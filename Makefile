@@ -18,10 +18,11 @@ BIN     = mdlc
 SRCS    = $(BUILD)/parser.tab.c \
           $(BUILD)/lex.yy.c     \
           src/ast.c             \
+          src/trace.c           \
           src/semantic.c        \
           src/main.c
 
-.PHONY: all clean test test-valid test-invalid
+.PHONY: all clean test test-valid test-invalid web-demo
 
 # ── Default target ─────────────────────────────────────────────────────
 all: $(BUILD)/$(BIN)
@@ -62,3 +63,6 @@ test-invalid: $(BUILD)/$(BIN)
 # ── Clean ──────────────────────────────────────────────────────────────
 clean:
 	rm -rf $(BUILD)
+
+web-demo: $(BUILD)/$(BIN)
+	python3 scripts/serve_demo.py
