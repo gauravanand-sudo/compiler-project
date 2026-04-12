@@ -1,2 +1,5 @@
 build/
 *.o
+.claude/
+__pycache__/
+*.pyc
